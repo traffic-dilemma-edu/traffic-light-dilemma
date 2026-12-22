@@ -5,7 +5,7 @@
 
 ---
 
-## 🌐 바로 실행하기 (시제품 웹 링크)
+## 🌐 바로 실행하기 
 👉 **[신호등 딜레마 게임 플랫폼 열기](https://traffic-dilemma-edu.github.io/traffic-light-dilemma/)**
 
 > 별도 설치나 로그인 없이 브라우저에서 바로 실행됩니다.
