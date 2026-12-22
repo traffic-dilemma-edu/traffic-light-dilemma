@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>신호등 딜레마 게임 플랫폼 | 전 교과 공유형 수업 도구</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --dark: #111827;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: #fff; border-bottom: 1px solid var(--border);
+      padding: 14px 24px; display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20; flex-wrap: wrap; gap: 10px;
+    }
+    .logo { font-weight: 800; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 0.75rem; background: #ede9fe; color: #6d28d9; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
+    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    nav button {
+      border: 1px solid var(--border); background: #fff; padding: 8px 13px; border-radius: 8px;
+      cursor: pointer; font-weight: 600; color: var(--text); font-size: 0.88rem; transition: 0.15s;
+    }
+    nav button.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+
+    main { max-width: 1160px; margin: 22px auto; padding: 0 18px 60px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* 신호등 상태 배너 */
+    .status-banner {
+      border-radius: 16px; padding: 20px 24px; color: #fff; margin-bottom: 18px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px;
+      transition: background 0.35s ease;
+    }
+    .state-stable { background: linear-gradient(135deg, #047857, #10b981); }
+    .state-warn { background: linear-gradient(135deg, #b45309, #f59e0b); }
+    .state-crisis { background: linear-gradient(135deg, #991b1b, #ef4444); }
+    .state-over { background: linear-gradient(135deg, #111827, #374151); }
+
+    .banner-left { display: flex; align-items: center; gap: 18px; }
+    .traffic-light {
+      background: #1f2937; padding: 8px 10px; border-radius: 14px;
+      display: flex; flex-direction: column; gap: 7px; box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);
+    }
+    .bulb {
+      width: 22px; height: 22px; border-radius: 50%; background: #374151; opacity: 0.3; transition: 0.3s;
+    }
+    .bulb.red.on { background: #ef4444; opacity: 1; box-shadow: 0 0 14px #ef4444; }
+    .bulb.yellow.on { background: #facc15; opacity: 1; box-shadow: 0 0 14px #facc15; }
+    .bulb.green.on { background: #22c55e; opacity: 1; box-shadow: 0 0 14px #22c55e; }
+
+    .status-title { font-size: 1.45rem; font-weight: 800; margin: 4px 0; }
+    .status-sub { margin: 0; opacity: 0.94; font-size: 0.93rem; }
+
+    .meter-box { min-width: 240px; background: rgba(255,255,255,0.18); padding: 12px 16px; border-radius: 12px; }
+    .meter-bar { height: 10px; background: rgba(255,255,255,0.3); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .meter-fill { height: 100%; background: #fff; width: 0%; transition: width 0.35s ease; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h3 { margin: 0 0 12px; font-size: 1.04rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+
+    /* 3단 라운드 바 */
+    .stage-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .round-btn {
+      padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border); background: #f9fafb;
+      cursor: pointer; font-weight: 600; font-size: 0.83rem;
+    }
+    .round-btn.active { background: #dbeafe; border-color: #3b82f6; color: #1d4ed8; }
+    .round-btn.shop { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    .round-btn.shop.active { background: #f59e0b; color: #fff; }
+    .round-btn.crisis { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+    .round-btn.crisis.active { background: #ef4444; color: #fff; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: center; }
+    th { background: #f9fafb; font-weight: 700; color: var(--muted); font-size: 0.83rem; }
+    select { padding: 5px 8px; border-radius: 6px; border: 1px solid #d1d5db; font-weight: 700; }
+    .best-team { background: #ecfdf5; }
+
+    .btn {
+      border: none; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer;
+      transition: 0.15s; font-size: 0.88rem;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-dark { background: var(--dark); color: #fff; }
+    .btn-warn { background: var(--yellow); color: #fff; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    .ai-box {
+      background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 13px;
+      margin-top: 8px; line-height: 1.55; font-size: 0.9rem;
+    }
+    .shop-box {
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 13px;
+      font-size: 0.89rem; line-height: 1.5;
+    }
+    .disaster-box {
+      background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 13px;
+      font-size: 0.89rem; line-height: 1.5;
+    }
+    .locked-note {
+      font-size: 0.78rem; padding: 3px 8px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-weight: 700;
+    }
+    .open-note {
+      font-size: 0.78rem; padding: 3px 8px; border-radius: 999px; background: #dcfce7; color: #166534; font-weight: 700;
+    }
+
+    /* 6개 역할 Flip Cards */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
+    .flip-card { perspective: 1000px; height: 255px; cursor: pointer; }
+    .flip-inner {
+      position: relative; width: 100%; height: 100%; transition: transform 0.55s; transform-style: preserve-3d;
+    }
+    .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+    .flip-front, .flip-back {
+      position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+      border-radius: 14px; padding: 18px; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; text-align: center;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+    }
+    .flip-front { background: linear-gradient(135deg, #fef3c7, #fde68a); border: 2px solid #d97706; color: #78350f; }
+    .flip-front .role-num { font-size: 0.78rem; font-weight: 700; background: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 999px; }
+    .flip-front .role-name { font-size: 1.25rem; font-weight: 800; margin: 10px 0 4px; }
+    .flip-back { background: #fff; transform: rotateY(180deg); border: 2px solid #10b981; color: var(--text); }
+    .flip-back h4 { margin: 0 0 8px; color: #065f46; font-size: 1rem; }
+    .flip-back p { margin: 0 0 12px; font-size: 0.85rem; line-height: 1.5; }
+    .flip-card.used { opacity: 0.5; filter: grayscale(0.8); }
+
+    /* Editor */
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-weight: 700; margin-bottom: 5px; font-size: 0.88rem; }
+    .form-group input, .form-group textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.9rem;
+    }
+    .preset-btn {
+      text-align: left; width: 100%; padding: 11px 13px; border-radius: 10px;
+      border: 1px solid var(--border); background: #fff; cursor: pointer; transition: 0.15s;
+    }
+    .preset-btn:hover { background: #f9fafb; border-color: #9ca3af; }
+
+    @keyframes flashRed {
+      0%, 100% { box-shadow: none; }
+      50% { box-shadow: inset 0 0 0 8px #ef4444; }
+    }
+    .alarm-flash { animation: flashRed 0.45s ease 3; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    🚦 신호등 딜레마 게임 플랫폼 <span class="badge">공유형 MVP</span>
+  </div>
+  <nav>
+    <button class="active" onclick="switchTab('teacher', this)">교사용 대시보드</button>
+    <button onclick="switchTab('student', this)">학생용 6개 역할 카드 북</button>
+    <button onclick="switchTab('editor', this)">템플릿 에디터 & 공유함</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 1. 교사용 대시보드 -->
+  <section id="teacher" class="tab-panel active">
+    <div id="statusBanner" class="status-banner state-stable">
+      <div class="banner-left">
+        <div class="traffic-light" aria-label="신호등 상태">
+          <div id="bulbRed" class="bulb red"></div>
+          <div id="bulbYellow" class="bulb yellow"></div>
+          <div id="bulbGreen" class="bulb green on"></div>
+        </div>
+        <div>
+          <div id="gameTitleDisplay" style="font-size:0.84rem; opacity:0.9; font-weight:700;">템플릿 1호: 지구식탁</div>
+          <h1 id="statusTitle" class="status-title">🟢 안정 (초록불)</h1>
+          <p id="statusDesc" class="status-sub">공동체 자원이 건강한 상태입니다. 협력과 대화를 유지해 보세요.</p>
+        </div>
+      </div>
+      <div class="meter-box">
+        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.92rem;">
+          <span id="metricLabelDisplay">누적 위기 수치</span>
+          <span><span id="totalValue">0</span> / <span id="limitValue">76</span></span>
+        </div>
+        <div class="meter-bar"><div id="meterFill" class="meter-fill"></div></div>
+        <div id="thresholdHint" style="font-size:0.76rem; opacity:0.88; margin-top:6px;">안정 0~25 · 경고 26~50 · 위기 51~75 · 소등 76+</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- 좌측: 3단 라운드 진행 및 6팀 입력 -->
+      <div class="card">
+        <h3>
+          <span>3단 게임 진행 (협력 → 보상 → 돌발 위기)</span>
+          <span id="meetingBadge" class="open-note">전체 회의·카드 가능 (1~3R)</span>
+        </h3>
+
+        <div id="stageButtons" class="stage-bar"></div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>팀 / 역할</th>
+              <th>이번 선택 (1~5)</th>
+              <th>누적 획득</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody id="teamTableBody"></tbody>
+        </table>
+
+        <div class="actions">
+          <button id="applyRoundBtn" class="btn btn-primary" onclick="applyRound()">이번 라운드 반영하기</button>
+          <button class="btn btn-outline" onclick="resetGame()">게임 초기화</button>
+        </div>
+      </div>
+
+      <!-- 우측: AI 사회자 + 중간 보상 상점 + 돌발 위기 -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="card">
+          <h3>🤖 AI 사회자 (실시간 맞춤 중재)</h3>
+          <div id="aiMessage" class="ai-box">
+            1라운드 시작 전입니다. 각 팀이 1~5개 중 몇 개를 선택할지, 어떤 역할 카드를 쓸지 회의하도록 안내해 주세요.
+          </div>
+          <div class="actions">
+            <button class="btn btn-dark" onclick="generateAIMessage()">맞춤 질문 생성</button>
+            <button class="btn btn-outline" onclick="copyAIPrompt()">AI 프롬프트 복사</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🎁 중간 보상 상점 (3라운드 종료 후)</h3>
+          <div id="shopBox" class="shop-box">
+            전반부(1~3R) 동안 공동체를 가장 많이 생각한(누적 획득이 적은) 팀이 자동 추천됩니다.<br/>
+            <strong id="shopItemsDisplay">선물 4종: 못난이 채소 · 공정거래 초콜릿 · 유정란 · 곤충 쿠키</strong>
+          </div>
+          <div class="actions">
+            <button class="btn btn-warn" onclick="recommendBestTeam()">모범 팀 추천 보기</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🚨 4~5라운드 돌발 위기 & 자원 이동</h3>
+          <div id="disasterBox" class="disaster-box">
+            4~5라운드에는 전체 회의와 역할 카드가 잠깁니다. 발표 직후 위기의 소리를 울리고 주사위로 두 팀을 뽑아보세요.
+          </div>
+          <div class="actions">
+            <button class="btn btn-danger" onclick="triggerDisaster()">위기의 소리 & 주사위</button>
+            <button id="transferBtn" class="btn btn-outline" onclick="transferResource(0)" disabled>팀1→팀2 (2개 이동)</button>
+            <button id="transferBtnRev" class="btn btn-outline" onclick="transferResource(1)" disabled>팀2→팀1 (2개 이동)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <h3>💬 마무리 성찰 및 토론 질문</h3>
+      <ul id="reflectionList" style="margin:0; padding-left:18px; line-height:1.75; font-size:0.92rem;"></ul>
+    </div>
+  </section>
+
+  <!-- 2. 학생용 6개 역할 카드 북 -->
+  <section id="student" class="tab-panel">
+    <div class="card">
+      <h3>
+        <span>🃏 범용 6개 역할 & 전용 카드 북 (클릭해서 뒤집기)</span>
+        <button class="btn btn-outline" onclick="resetCards()">모든 카드 초기화</button>
+      </h3>
+      <p style="margin:0; font-size:0.89rem; color:var(--muted);">
+        각 팀에 1개의 역할과 전용 카드가 주어지며 <strong>1~3라운드 중 1회</strong> 사용할 수 있습니다. 카드를 클릭하면 뒷면 효과가 나타나며, <strong>[사용 완료]</strong> 버튼으로 표시할 수 있습니다.
+      </p>
+      <div id="cardsGrid" class="cards-grid"></div>
+    </div>
+  </section>
+
+  <!-- 3. 템플릿 에디터 & 공유함 -->
+  <section id="editor" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <h3>🛠️ 내 교과용 템플릿 만들기 (에디터)</h3>
+        <div class="form-group">
+          <label>게임 제목</label>
+          <input id="editTitle" value="템플릿 1호: 지구식탁" />
+        </div>
+        <div class="form-group">
+          <label>신호등 위기 수치 이름 (예: 죽은 나무, 황폐화 지수)</label>
+          <input id="editMetricLabel" value="누적 죽은 나무" />
+        </div>
+        <div class="form-group">
+          <label>라운드별 자원 이름 (5개, 쉼표로 구분)</label>
+          <input id="editRounds" value="1R: 라면, 2R: 초콜릿, 3R: 치킨, 4R: 삼겹살, 5R: 햄버거" />
+        </div>
+        <div class="form-group">
+          <label>중간 보상 상점 이름 & 선물 4종</label>
+          <input id="editShop" value="지구 상점: 못난이 채소 · 공정거래 초콜릿 · 유정란 · 곤충 쿠키" />
+        </div>
+        <div class="form-group">
+          <label>게임 오버 기준값 (누적 임계값)</label>
+          <input id="editLimit" type="number" value="76" />
+        </div>
+        <div class="form-group">
+          <label>마무리 성찰 질문 (줄바꿈으로 구분)</label>
+          <textarea id="editQuestions" rows="5">중간 보상 상점의 역할은 무엇이었을까요? 현실에서 같은 역할을 하는 것은 무엇일까요?
+왜 4~5라운드에는 전체 회의 대신 돌발 위기가 발생했을까요?
+전체 회의가 있는 경우와 없는 경우 어떤 변화가 생겼나요?
+팀의 이익과 공동체의 지속가능성 사이에서 어떤 어려움을 느꼈나요?
+공동체를 살리는 것이 결국 팀의 이익과 상관이 있을까요?</textarea>
+        </div>
+        <button class="btn btn-primary" onclick="saveTemplate()">대시보드에 바로 적용하기</button>
+      </div>
+
+      <div class="card">
+        <h3>🌐 전 교과 공유 템플릿 (예시 5종)</h3>
+        <p style="font-size:0.88rem; color:var(--muted); margin-top:0;">
+          버튼을 누르면 해당 교과의 시나리오가 에디터와 대시보드에 즉시 불러와집니다.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button class="preset-btn" onclick="loadPreset('earth')">
+            <strong>[과학·환경] 지구식탁</strong><br/>
+            <span style="font-size:0.82rem; color:var(--muted);">라면·초콜릿·치킨·삼겹살·햄버거 / 기준 76개</span>
+          </button>
+          <button class="preset-btn" onclick="loadPreset('economy')">
+            <strong>[사회·경제] 공유지의 목초지</strong><br/>
+            <span style="font-size:0.82rem; color:var(--muted);">소·양·돼지·말·염소 방목 / 기준 60마리</span>
+          </button>
+          <button class="preset-btn" onclick="loadPreset('digital')">
+            <strong>[도덕·정보] 디지털 쉼터</strong><br/>
+            <span style="font-size:0.82rem; color:var(--muted);">숏폼·게임·SNS·알림·OTT / 기준 70시간</span>
+          </button>
+          <button class="preset-btn" onclick="loadPreset('energy')">
+            <strong>[기술·가정] 스마트 에너지 빌리지</strong><br/>
+            <span style="font-size:0.82rem; color:var(--muted);">냉방·난방·건조기·조명·대기전력 / 기준 65kW</span>
+          </button>
+          <button class="preset-btn" onclick="loadPreset('history')">
+            <strong>[국어·역사] 역사 속 교역로</strong><br/>
+            <span style="font-size:0.82rem; color:var(--muted);">쌀·비단·철·목재·소금 / 기준 72석</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const ROLES = [
+    { name: "정책결정자", card: "총량 규제", desc: "이번 라운드에 3개 이상을 선택한 모든 팀은 다음 라운드에서 최대 2개까지만 선택할 수 있습니다." },
+    { name: "생산자", card: "풍년과 흉년의 선택", desc: "다음 라운드에 한해 가장 적게 선택한 1팀은 획득량 2배, 가장 많이 선택한 1팀은 2개 차감됩니다." },
+    { name: "운동가", card: "위기 경보 발령", desc: "이번 라운드 모든 팀의 선택 총합이 15개를 초과하면, 다음 라운드 모든 팀에서 2개씩 차감합니다." },
+    { name: "과학자", card: "효율 개선", desc: "이번 라운드 모든 팀의 소비가 공동체 누적 위기 수치에 반영될 때 총합에서 4개를 경감합니다." },
+    { name: "언론인", card: "투명 공개", desc: "다음 라운드에는 누적 획득량이 가장 많은 팀부터 먼저 숫자를 공개한 뒤 나머지 팀이 결정합니다." },
+    { name: "중재자", card: "긴급 연대", desc: "우리 팀이 보유한 누적 자원 중 2개를 반납하면, 공동체 누적 위기 수치에서 6개를 회복시킵니다." }
+  ];
+
+  let config = {
+    title: "템플릿 1호: 지구식탁",
+    metricLabel: "누적 죽은 나무",
+    rounds: ["1R: 라면", "2R: 초콜릿", "3R: 치킨", "4R: 삼겹살", "5R: 햄버거"],
+    shop: "지구 상점: 못난이 채소 · 공정거래 초콜릿 · 유정란 · 곤충 쿠키",
+    limit: 76,
+    questions: [
+      "중간 보상 상점의 역할은 무엇이었을까요? 현실에서 같은 역할을 하는 것은 무엇일까요?",
+      "왜 4~5라운드에는 전체 회의 대신 돌발 위기가 발생했을까요?",
+      "전체 회의가 있는 경우와 없는 경우 어떤 변화가 생겼나요?",
+      "팀의 이익과 공동체의 지속가능성 사이에서 어떤 어려움을 느꼈나요?",
+      "공동체를 살리는 것이 결국 팀의 이익과 상관이 있을까요?"
+    ]
+  };
+
+  // stageIndex: 0,1,2 = 1~3R, 3 = 중간 상점, 4,5 = 4~5R
+  let stageIndex = 0;
+  let teamTotals = [0, 0, 0, 0, 0, 0];
+  let currentPicks = [2, 2, 2, 2, 2, 2];
+  let lastPair = [0, 1];
+  let highlightMin = false;
+
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function renderCards() {
+    const grid = document.getElementById('cardsGrid');
+    grid.innerHTML = ROLES.map((r, i) => `
+      <div class="flip-card" id="roleCard${i}" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <span class="role-num">${i + 1}팀 전용 역할</span>
+            <div class="role-name">${r.name}</div>
+            <div style="font-size:0.84rem; opacity:0.85;">클릭해 카드 효과 확인</div>
+          </div>
+          <div class="flip-back">
+            <h4>${r.card}</h4>
+            <p>${r.desc}</p>
+            <button class="btn btn-outline" style="padding:5px 10px; font-size:0.78rem;" onclick="event.stopPropagation(); toggleUsed(${i})">사용 완료 표시</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function toggleUsed(i) {
+    document.getElementById(`roleCard${i}`).classList.toggle('used');
+  }
+
+  function resetCards() {
+    document.querySelectorAll('.flip-card').forEach(c => c.classList.remove('used', 'flipped'));
+  }
+
+  function renderStageButtons() {
+    const box = document.getElementById('stageButtons');
+    const items = [
+      { idx: 0, label: config.rounds[0] || "1R", cls: "" },
+      { idx: 1, label: config.rounds[1] || "2R", cls: "" },
+      { idx: 2, label: config.rounds[2] || "3R", cls: "" },
+      { idx: 3, label: "🎁 중간 보상 상점", cls: "shop" },
+      { idx: 4, label: config.rounds[3] || "4R", cls: "crisis" },
+      { idx: 5, label: config.rounds[4] || "5R", cls: "crisis" }
+    ];
+    box.innerHTML = items.map(it =>
+      `<button class="round-btn ${it.cls} ${stageIndex === it.idx ? 'active' : ''}" onclick="setStage(${it.idx})">${it.label}</button>`
+    ).join('');
+
+    const badge = document.getElementById('meetingBadge');
+    const applyBtn = document.getElementById('applyRoundBtn');
+    if (stageIndex <= 2) {
+      badge.className = 'open-note';
+      badge.textContent = '전체 회의·6개 역할 카드 가능 (1~3R)';
+      applyBtn.disabled = false;
+    } else if (stageIndex === 3) {
+      badge.className = 'open-note';
+      badge.textContent = '전반부 보상 타임 (중간 상점)';
+      applyBtn.disabled = true;
+    } else {
+      badge.className = 'locked-note';
+      badge.textContent = '전체 회의·카드 잠김 (4~5R 돌발 위기)';
+      applyBtn.disabled = false;
+    }
+  }
+
+  function setStage(idx) {
+    stageIndex = idx;
+    renderStageButtons();
+    if (idx === 3) recommendBestTeam();
+  }
+
+  function renderUI() {
+    document.getElementById('gameTitleDisplay').textContent = config.title;
+    document.getElementById('metricLabelDisplay').textContent = config.metricLabel;
+    document.getElementById('limitValue').textContent = config.limit;
+    document.getElementById('shopItemsDisplay').textContent = config.shop;
+
+    const s1 = Math.floor(config.limit / 3);
+    const s2 = Math.floor((config.limit * 2) / 3);
+    document.getElementById('thresholdHint').textContent =
+      `안정 0~${s1} · 경고 ${s1 + 1}~${s2} · 위기 ${s2 + 1}~${config.limit - 1} · 소등 ${config.limit}+`;
+
+    renderStageButtons();
+
+    const minVal = Math.min(...teamTotals);
+    const tbody = document.getElementById('teamTableBody');
+    tbody.innerHTML = '';
+    for (let i = 0; i < 6; i++) {
+      const isBest = highlightMin && teamTotals[i] === minVal;
+      const tr = document.createElement('tr');
+      if (isBest) tr.className = 'best-team';
+      tr.innerHTML = `
+        <td><strong>${i + 1}팀</strong> <span style="font-size:0.78rem; color:var(--muted);">(${ROLES[i].name})</span></td>
+        <td>
+          <select onchange="currentPicks[${i}] = Number(this.value)">
+            ${[1,2,3,4,5].map(v => `<option value="${v}" ${currentPicks[i]===v?'selected':''}>${v}개</option>`).join('')}
+          </select>
+        </td>
+        <td><strong>${teamTotals[i]}개</strong></td>
+        <td>${isBest ? '🎁 모범 팀' : '-'}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    document.getElementById('reflectionList').innerHTML =
+      config.questions.map(q => `<li>${q}</li>`).join('');
+
+    updateTrafficLight();
+  }
+
+  function updateTrafficLight() {
+    const total = teamTotals.reduce((a, b) => a + b, 0);
+    document.getElementById('totalValue').textContent = total;
+    const pct = Math.min(100, Math.round((total / config.limit) * 100));
+    document.getElementById('meterFill').style.width = pct + '%';
+
+    const banner = document.getElementById('statusBanner');
+    const title = document.getElementById('statusTitle');
+    const desc = document.getElementById('statusDesc');
+    const bR = document.getElementById('bulbRed');
+    const bY = document.getElementById('bulbYellow');
+    const bG = document.getElementById('bulbGreen');
+
+    banner.className = 'status-banner';
+    [bR, bY, bG].forEach(b => b.classList.remove('on'));
+
+    const ratio = total / config.limit;
+    if (total >= config.limit) {
+      banner.classList.add('state-over');
+      title.textContent = '⚫ 게임 오버 (신호등 소등)';
+      desc.textContent = `누적 위기 수치가 임계값(${config.limit})에 도달해 종료되었습니다. 성찰 질문으로 마무리하세요.`;
+    } else if (ratio > 2/3) {
+      banner.classList.add('state-crisis');
+      bR.classList.add('on');
+      title.textContent = '🔴 위기 (빨간불)';
+      desc.textContent = '임계값이 코앞입니다! 즉각적인 절제와 공동체 합의가 필요합니다.';
+    } else if (ratio > 1/3) {
+      banner.classList.add('state-warn');
+      bY.classList.add('on');
+      title.textContent = '🟡 경고 (노란불)';
+      desc.textContent = '균형이 흔들리고 있습니다. 6개 역할 카드 사용을 진지하게 논의해 보세요.';
+    } else {
+      banner.classList.add('state-stable');
+      bG.classList.add('on');
+      title.textContent = '🟢 안정 (초록불)';
+      desc.textContent = '공동체 자원이 건강한 상태입니다. 협력과 대화를 유지해 보세요.';
+    }
+  }
+
+  function applyRound() {
+    if (stageIndex === 3) return;
+    for (let i = 0; i < 6; i++) teamTotals[i] += currentPicks[i];
+    highlightMin = false;
+    if (stageIndex < 5) stageIndex++;
+    renderUI();
+    generateAIMessage();
+  }
+
+  function recommendBestTeam() {
+    highlightMin = true;
+    const minVal = Math.min(...teamTotals);
+    const winners = teamTotals.map((v, i) => v === minVal ? `${i + 1}팀` : null).filter(Boolean);
+    document.getElementById('shopBox').innerHTML =
+      `현재 누적 소비가 가장 적은 모범 팀: <strong>${winners.join(', ')} (${minVal}개)</strong><br/>` +
+      `<strong>${config.shop}</strong> 중 선물을 먼저 선택하도록 안내해 주세요.`;
+    renderUI();
+  }
+
+  function playSiren() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(880, ctx.currentTime + 0.25);
+      osc.frequency.linearRampToValueAtTime(520, ctx.currentTime + 0.5);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.65);
+    } catch (e) {}
+  }
+
+  function triggerDisaster() {
+    playSiren();
+    document.body.classList.remove('alarm-flash');
+    void document.body.offsetWidth;
+    document.body.classList.add('alarm-flash');
+
+    const a = Math.floor(Math.random() * 6);
+    let b = Math.floor(Math.random() * 6);
+    while (b === a) b = Math.floor(Math.random() * 6);
+    lastPair = [a, b];
+
+    document.getElementById('disasterBox').innerHTML =
+      `🚨 <strong>돌발 위기 경보!</strong><br/><strong>${a + 1}팀(${ROLES[a].name})</strong> vs <strong>${b + 1}팀(${ROLES[b].name})</strong> 대표가 가위바위보를 진행하세요.<br/>진 팀은 이긴 팀에게 자원 <strong>2개</strong>를 전달합니다.`;
+
+    const btn1 = document.getElementById('transferBtn');
+    const btn2 = document.getElementById('transferBtnRev');
+    btn1.disabled = false; btn2.disabled = false;
+    btn1.textContent = `${a + 1}팀 → ${b + 1}팀 (2개 이동)`;
+    btn2.textContent = `${b + 1}팀 → ${a + 1}팀 (2개 이동)`;
+  }
+
+  function transferResource(dir) {
+    const from = dir === 0 ? lastPair[0] : lastPair[1];
+    const to = dir === 0 ? lastPair[1] : lastPair[0];
+    const moved = Math.min(2, teamTotals[from]);
+    teamTotals[from] -= moved;
+    teamTotals[to] += moved;
+    document.getElementById('disasterBox').innerHTML +=
+      `<br/><span style="color:#b91c1c; font-weight:700;">✅ ${from + 1}팀에서 ${to + 1}팀으로 자원 ${moved}개가 이동되었습니다.</span>`;
+    document.getElementById('transferBtn').disabled = true;
+    document.getElementById('transferBtnRev').disabled = true;
+    renderUI();
+  }
+
+  function generateAIMessage() {
+    const total = teamTotals.reduce((a, b) => a + b, 0);
+    const max = Math.max(...teamTotals);
+    const min = Math.min(...teamTotals);
+    const gap = max - min;
+    let msg = '';
+    if (total === 0) {
+      msg = '첫 라운드입니다. 모든 팀이 각자의 이익을 위해 5개를 선택하면 어떤 신호등이 켜질까요?';
+    } else if (total >= config.limit) {
+      msg = `신호등이 소등(${total}/${config.limit})되었습니다. 가장 많이 획득한 팀(${max}개)과 적게 획득한 팀(${min}개)의 입장을 들어보세요.`;
+    } else if (stageIndex >= 4) {
+      msg = '이제 전체 회의가 없는 4~5라운드입니다. 1~3라운드의 합의가 사라진 지금, 각 팀은 어떤 불안감이나 유혹을 느끼나요?';
+    } else if (gap >= 4) {
+      msg = `최대 팀(${max}개)과 최소 팀(${min}개)의 격차가 ${gap}개입니다! 6개 역할 카드 중 지금 판을 바꿀 수 있는 카드는 무엇일까요?`;
+    } else {
+      msg = `현재 위기 수치는 ${total}/${config.limit}입니다. 다음 라운드에 모든 팀이 몇 개 이하로 합의하면 끝까지 신호등을 지킬 수 있을까요?`;
+    }
+    document.getElementById('aiMessage').textContent = msg;
+  }
+
+  function copyAIPrompt() {
+    const total = teamTotals.reduce((a, b) => a + b, 0);
+    const prompt = `[신호등 딜레마 게임 AI 사회자]\n주제: ${config.title}\n현재 단계: ${stageIndex === 3 ? '중간 보상 상점' : config.rounds[stageIndex > 3 ? stageIndex - 1 : stageIndex]}\n위기 수치: ${total}/${config.limit}\n팀별 누적: ${teamTotals.map((v,i)=>`${i+1}팀(${ROLES[i].name}) ${v}개`).join(', ')}\n이 상황에서 학생들이 개인의 이익과 공동의 이익 사이에서 치열하게 토론할 수 있도록 짧고 날카로운 사회자 질문 1가지만 던져줘.`;
+    navigator.clipboard.writeText(prompt);
+    alert('AI 사회자 프롬프트가 복사되었습니다! ChatGPT나 Gemini에 붙여넣어 보세요.');
+  }
+
+  function resetGame() {
+    teamTotals = [0, 0, 0, 0, 0, 0];
+    currentPicks = [2, 2, 2, 2, 2, 2];
+    stageIndex = 0;
+    highlightMin = false;
+    document.getElementById('disasterBox').textContent = '4~5라운드에는 전체 회의와 역할 카드가 잠깁니다. 발표 직후 위기의 소리를 울리고 주사위로 두 팀을 뽑아보세요.';
+    document.getElementById('transferBtn').disabled = true;
+    document.getElementById('transferBtnRev').disabled = true;
+    renderUI();
+  }
+
+  function saveTemplate() {
+    config.title = document.getElementById('editTitle').value.trim() || '내 수업 게임';
+    config.metricLabel = document.getElementById('editMetricLabel').value.trim() || '누적 위기 수치';
+    config.rounds = document.getElementById('editRounds').value.split(',').map(s => s.trim()).filter(Boolean);
+    config.shop = document.getElementById('editShop').value.trim() || '중간 보상 상점';
+    config.limit = Number(document.getElementById('editLimit').value) || 76;
+    config.questions = document.getElementById('editQuestions').value.split('\n').map(s => s.trim()).filter(Boolean);
+    resetGame();
+    alert('템플릿이 교사용 대시보드에 바로 적용되었습니다!');
+  }
+
+  function loadPreset(key) {
+    const presets = {
+      earth: {
+        title: "템플릿 1호: 지구식탁",
+        metricLabel: "누적 죽은 나무",
+        rounds: "1R: 라면, 2R: 초콜릿, 3R: 치킨, 4R: 삼겹살, 5R: 햄버거",
+        shop: "지구 상점: 못난이 채소 · 공정거래 초콜릿 · 유정란 · 곤충 쿠키",
+        limit: 76
+      },
+      economy: {
+        title: "[사회·경제] 공유지의 목초지",
+        metricLabel: "목초지 황폐화 지수",
+        rounds: "1R: 소, 2R: 양, 3R: 돼지, 4R: 말, 5R: 염소",
+        shop: "지역 포상: 모범 농가 지원금 · 친환경 사료 · 공동 축사 이용권 · 명예 배지",
+        limit: 60
+      },
+      digital: {
+        title: "[도덕·정보] 디지털 쉼터",
+        metricLabel: "공동체 집중력 피로도",
+        rounds: "1R: 숏폼, 2R: 게임, 3R: SNS, 4R: 알림, 5R: OTT",
+        shop: "디톡스 보상: 오프라인 보드게임 · 휴식 쿠폰 · 독서 타임 · 간식 교환권",
+        limit: 70
+      },
+      energy: {
+        title: "[기술·가정] 스마트 에너지 빌리지",
+        metricLabel: "전력망 과부하율",
+        rounds: "1R: 냉방, 2R: 난방, 3R: 건조기, 4R: 조명, 5R: 대기전력",
+        shop: "에너지 캐시백: 절전 포인트 · LED 무드등 · 에코백 · 태양광 키트",
+        limit: 65
+      },
+      history: {
+        title: "[국어·역사] 역사 속 교역로",
+        metricLabel: "민심 이탈도",
+        rounds: "1R: 쌀, 2R: 비단, 3R: 철, 4R: 목재, 5R: 소금",
+        shop: "왕의 하사품: 어사화 · 비단 두루마리 · 면세 특권 · 호패 승급",
+        limit: 72
+      }
+    };
+    const p = presets[key];
+    document.getElementById('editTitle').value = p.title;
+    document.getElementById('editMetricLabel').value = p.metricLabel;
+    document.getElementById('editRounds').value = p.rounds;
+    document.getElementById('editShop').value = p.shop;
+    document.getElementById('editLimit').value = p.limit;
+    saveTemplate();
+  }
+
+  renderCards();
+  renderUI();
+</script>
+</body>
+</html>
